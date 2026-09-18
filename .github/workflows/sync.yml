@@ -1,0 +1,28 @@
+name: Sincronizar com Upstream Oficial
+
+on:
+  schedule:
+    # Roda todo domingo às 03:00 da manhã (UTC)
+    - cron: '0 3 * * 0'
+  workflow_dispatch: # Permite rodar manualmente com 1 clique se quiser testar
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Sincronizar Fork
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Atualizar com o repositório oficial
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/umami-software/umami.git || true
+          git fetch upstream master
+          git checkout master
+          git merge upstream/master --ff-only
+          git push origin master
