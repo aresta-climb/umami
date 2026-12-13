@@ -12,15 +12,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Gerar Token do GitHub App
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
       - name: Sincronizar Fork
         uses: actions/checkout@v7
         with:
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
 
       - name: Atualizar com o repositório oficial
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "aresta-climb-bot[bot]"
+          git config user.email "281080576+aresta-climb-bot[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/umami-software/umami.git || true
           git fetch upstream master
           git checkout master
