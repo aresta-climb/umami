@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: Copyright (C) 2026 Aresta Climb Contributors
+# SPDX-License-Identifier: MPL-2.0
+
+name: Validador de Código e Governança (Pull Request)
+
+on:
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: "postgresql://user:pass@localhost:5432/dummy"
+  SKIP_DB_CHECK: 1
+
+jobs:
+  governanca:
+    uses: aresta-climb/.github/.github/workflows/validar-governanca-pea.yml@main
+
+  validar-umami:
+    name: Testes e Build (Umami)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout do Repositório
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+          run_install: false
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Instalar Dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Validar OpenAPI e API Client
+        run: |
+          pnpm openapi:generate
+          pnpm openapi:check --explicit
+          pnpm check:api:client
+
+      - name: Compilar Pacotes e Executar Testes
+        run: |
+          pnpm build:packages
+          pnpm test
+          pnpm test:packages
+
+      - name: Build de Produção Next.js
+        run: pnpm build
